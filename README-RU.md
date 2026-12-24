@@ -6,8 +6,8 @@
 
 **Self-hosted панель управления VPN на Xray-core — от одного личного сервера до сети нод.**
 
-![Release](https://img.shields.io/github/v/release/AppsGanin/rospanel?label=версия&sort=semver&color=2ea44f)
-![Downloads](https://img.shields.io/github/downloads/AppsGanin/rospanel/total?label=скачиваний&color=6f42c1)
+![Release](https://img.shields.io/github/v/release/mq05rnq/rospanel?label=версия&sort=semver&color=2ea44f)
+![Downloads](https://img.shields.io/github/downloads/mq05rnq/rospanel/total?label=скачиваний&color=6f42c1)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![Xray-core](https://img.shields.io/badge/Xray--core-v26.11.9-2b2b2b)
 ![React](https://img.shields.io/badge/UI-React%20%2B%20Vite%20%2B%20Tailwind-61DAFB?logo=react&logoColor=white)
@@ -19,6 +19,8 @@
 [Что это](#что-это) · [Где взять сервер](#️-где-взять-сервер) · [Быстрый старт](#-быстрый-старт) · [Возможности](#-возможности) · [CLI](#️-cli) · [Архитектура](#-архитектура) · [Дисклеймер](#️-дисклеймер) · [Разработка](#-разработка) · [Поддержать](#-поддержать-проект)
 
 </div>
+
+> Это экспериментальный форк [AppsGanin/rospanel](https://github.com/AppsGanin/rospanel). Бинарные файлы и Docker-образы форка доступны только после публикации собственных релизов. Лицензия, авторство и ссылки на исходную документацию сохранены. Не устанавливайте экспериментальные сборки без проверки.
 
 ---
 
@@ -69,7 +71,7 @@
 покажет логин.
 
 ```bash
-curl -Ls https://raw.githubusercontent.com/AppsGanin/rospanel/main/install.sh | sudo bash
+curl -Ls https://raw.githubusercontent.com/mq05rnq/rospanel/main/install.sh | sudo bash
 ```
 
 **Домен не обязателен.** Скрипт спросит про него: есть домен — введите, нет —
@@ -85,7 +87,7 @@ curl -Ls https://raw.githubusercontent.com/AppsGanin/rospanel/main/install.sh | 
 ```bash
 # скачать последний релиз (замените amd64 на arm64 для ARM-серверов)
 curl -fsSL -o rospanel \
-  https://github.com/AppsGanin/rospanel/releases/latest/download/rospanel-linux-amd64
+  https://github.com/mq05rnq/rospanel/releases/latest/download/rospanel-linux-amd64
 chmod +x rospanel
 
 # установить как сервис (копирует бинарь в /usr/local/bin, пишет systemd-юнит, стартует)
@@ -104,7 +106,7 @@ docker run -d --name rospanel \
   --cap-add NET_ADMIN \
   --device /dev/net/tun \
   -v rospanel-data:/data \
-  ghcr.io/appsganin/rospanel:latest
+  ghcr.io/mq05rnq/rospanel:latest
 
 docker logs rospanel | grep -A6 FIRST-RUN
 ```
@@ -147,7 +149,7 @@ docker logs rospanel | grep -A6 FIRST-RUN
 выполните её на сервере ноды от root:
 
 ```bash
-curl -Ls https://raw.githubusercontent.com/AppsGanin/rospanel/main/install.sh \
+curl -Ls https://raw.githubusercontent.com/mq05rnq/rospanel/main/install.sh \
   | sudo bash -s -- --join 'https://<панель>/<node-api-path>/v1/join#<токен>'
 ```
 
@@ -166,7 +168,7 @@ curl -Ls https://raw.githubusercontent.com/AppsGanin/rospanel/main/install.sh \
 ```yaml
 services:
   node:
-    image: ghcr.io/appsganin/rospanel:latest
+    image: ghcr.io/mq05rnq/rospanel:latest
     command: node run
     network_mode: host          # Xray слушает 443/TCP, 80/TCP и UDP-порты Hysteria2
     cap_add: [NET_ADMIN]        # nftables: лимиты по IP, port hopping

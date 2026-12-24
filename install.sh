@@ -2,7 +2,7 @@
 #
 # RosPanel quick installer.
 #
-#   curl -Ls https://raw.githubusercontent.com/AppsGanin/rospanel/main/install.sh | sudo bash
+#   curl -Ls https://raw.githubusercontent.com/mq05rnq/rospanel/main/install.sh | sudo bash
 #
 # Downloads the latest release binary, installs it as a systemd service via
 # `rospanel install`, and prints the one-time first-run credentials. Xray,
@@ -20,8 +20,8 @@
 #
 set -euo pipefail
 
-REPO="AppsGanin/rospanel"
-IMAGE="ghcr.io/appsganin/rospanel"   # GHCR image name is always lowercase
+REPO="mq05rnq/rospanel"
+IMAGE="ghcr.io/mq05rnq/rospanel"   # GHCR image name is always lowercase
 VERSION="${ROSPANEL_VERSION:-latest}"
 ASSET=""   # resolved from the host architecture in the preflight checks below
 
@@ -133,6 +133,12 @@ trap 'rm -rf "$tmp"' EXIT
 info "downloading ${BLD}${ASSET}${RST} (${VERSION})"
 fetch "$tmp/rospanel" "$url" || die "download failed: $url"
 [ -s "$tmp/rospanel" ] || die "downloaded file is empty — check the version tag"
+command -v sha256sum >/dev/null 2>&1 || die "sha256sum is required to verify the binary"
+fetch "$tmp/SHA256SUMS" "${url%/*}/SHA256SUMS" || die "release checksums unavailable; installation cancelled"
+expected="$(awk -v name="$ASSET" '$2 == name { print $1 }' "$tmp/SHA256SUMS")"
+[[ "$expected" =~ ^[[:xdigit:]]{64}$ ]] || die "missing or ambiguous checksum for $ASSET"
+( cd "$tmp" && printf '%s  rospanel\n' "$expected" | sha256sum --check --status ) || die "binary checksum mismatch; installation cancelled"
+info "release binary checksum verified"
 chmod +x "$tmp/rospanel"
 
 # --- node mode: join the panel and install the node service, then stop --------
