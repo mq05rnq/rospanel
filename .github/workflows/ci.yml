@@ -5,6 +5,7 @@ name: ci
 # vulnerabilities. release-please.yml runs only after this passes on main, so a
 # release is never cut from a commit these checks failed.
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   # release-please opens its PR as github-actions[bot], which GitHub treats as an
