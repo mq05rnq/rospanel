@@ -175,7 +175,7 @@ func runServer(dataDir string) {
 		connGuardLimits.MaxConnPerIP = envInt("ROSPANEL_CONNLIMIT_MAX", connGuardLimits.MaxConnPerIP)
 		connGuardLimits.NewConnRate = envInt("ROSPANEL_CONNLIMIT_RATE", connGuardLimits.NewConnRate)
 		if err := connguard.Ensure(ports, connGuardLimits); err != nil {
-			log.Printf("connguard setup failed (per-IP connection limits not active): %v", err)
+			log.Printf("connguard setup failed (check active rules in diagnostics): %v", err)
 		}
 	}
 

@@ -98,14 +98,14 @@ func Ruleset(tcpPorts []int, lim Limits) string {
 		fmt.Fprintf(&b, "\t\tip6 saddr { %s } accept\n", strings.Join(v6, ", "))
 	}
 	// New-connection rate cap per source IP.
-	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @rate4 { ip saddr limit rate over %d/second burst %d packets } drop\n",
+	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @rate4 { ip saddr limit rate over %d/second burst %d packets } counter drop\n",
 		portList, lim.NewConnRate, lim.NewConnBurst)
-	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @rate6 { ip6 saddr limit rate over %d/second burst %d packets } drop\n",
+	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @rate6 { ip6 saddr limit rate over %d/second burst %d packets } counter drop\n",
 		portList, lim.NewConnRate, lim.NewConnBurst)
 	// Concurrent-connection cap per source IP.
-	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @conn4 { ip saddr ct count over %d } drop\n",
+	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @conn4 { ip saddr ct count over %d } counter drop\n",
 		portList, lim.MaxConnPerIP)
-	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @conn6 { ip6 saddr ct count over %d } drop\n",
+	fmt.Fprintf(&b, "\t\ttcp dport { %s } ct state new add @conn6 { ip6 saddr ct count over %d } counter drop\n",
 		portList, lim.MaxConnPerIP)
 	b.WriteString("\t}\n}\n")
 	return b.String()
@@ -139,24 +139,32 @@ func Ensure(tcpPorts []int, lim Limits) error {
 		return nil
 	}
 	ports := validPorts(tcpPorts)
-	// Drop any prior version of our table first so a reconfigure (or a disable)
-	// always starts from a known-clean state.
-	_ = exec.Command("nft", "delete", "table", "inet", tableName).Run()
-	if len(ports) == 0 {
-		log.Printf("connguard: no public TCP ports to guard — connection limits disabled")
-		return nil
-	}
 	if lim.MaxConnPerIP <= 0 || lim.NewConnRate <= 0 || lim.NewConnBurst <= 0 {
 		lim = DefaultLimits()
 	}
 	cmd := exec.Command("nft", "-f", "-")
-	cmd.Stdin = strings.NewReader(Ruleset(ports, lim))
+	cmd.Stdin = strings.NewReader(replacementRuleset(ports, lim))
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("nft load failed: %w\n%s", err, out)
+		return fmt.Errorf("nft transaction failed (previous rules retained on transaction failure): %w\n%s", err, out)
+	}
+	if len(ports) == 0 {
+		log.Printf("connguard: no public TCP ports to guard — connection limits disabled")
+		return nil
 	}
 	log.Printf("connguard: per-IP limits installed on tcp %s (max %d concurrent, %d new/s burst %d)",
 		joinPorts(ports), lim.MaxConnPerIP, lim.NewConnRate, lim.NewConnBurst)
 	return nil
+}
+
+// replacementRuleset replaces only our own table in one nft transaction. The
+// initial non-exclusive add makes deleting a missing table safe on first boot.
+// A rejected transaction leaves the previous protection in place.
+func replacementRuleset(ports []int, lim Limits) string {
+	prefix := fmt.Sprintf("add table inet %s\ndelete table inet %s\n", tableName, tableName)
+	if len(ports) == 0 {
+		return prefix
+	}
+	return prefix + Ruleset(ports, lim)
 }
 
 func validPorts(ports []int) []int {

@@ -51,3 +51,22 @@ func TestRulesetExemptsCascadeEntries(t *testing.T) {
 		t.Fatal("an exemption with nothing to exempt")
 	}
 }
+
+func TestDropCounters(t *testing.T) {
+	rs := Ruleset([]int{443}, DefaultLimits())
+	if got := strings.Count(rs, "counter drop"); got != 4 {
+		t.Fatalf("got %d counted drop rules, want 4:\n%s", got, rs)
+	}
+}
+
+func TestReplacementRuleset(t *testing.T) {
+	prefix := "add table inet rospanel_connlimit\ndelete table inet rospanel_connlimit\n"
+	lim := DefaultLimits()
+	ports := []int{443, 8443}
+	if got, want := replacementRuleset(ports, lim), prefix+Ruleset(ports, lim); got != want {
+		t.Fatalf("unexpected replacement transaction:\n%s", got)
+	}
+	if got := replacementRuleset(nil, lim); got != prefix {
+		t.Fatalf("unexpected removal transaction:\n%s", got)
+	}
+}
